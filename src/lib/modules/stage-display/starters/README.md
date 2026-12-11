@@ -115,7 +115,11 @@ var scale = Math.min(1, box.clientWidth / fit.offsetWidth, box.clientHeight / fi
 if (scale < 1) fit.style.transform = "scale(" + scale + ")";
 ```
 
-Scale the group *uniformly* rather than shrinking the font — that's what keeps chords sitting over
+For chord-free prose, Lyrics & Chords instead reduces the font size and reflows
+within the full available width. Scaling a paragraph after wrapping would also
+shrink its width, leaving unused space beside bilingual verses.
+
+Scale chorded lines *uniformly* rather than shrinking the font — that's what keeps chords sitting over
 the right characters. Two traps: the element you measure must shrink-wrap its contents
 (`display: inline-flex`), and a CSS grid track needs `minmax(0, 1fr)` rather than `1fr`, or it
 refuses to shrink below its content and there's never anything to fit into.

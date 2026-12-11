@@ -136,11 +136,14 @@
      chord strip above it is positioned along a single unbroken row - so this is
      switched on only for slides that have no chords at all. */
   .fit.wrap {
+    width: 100%;
     max-width: 100%;
+    align-items: stretch;
   }
 
   .fit.wrap .text {
     white-space: normal;
+    overflow-wrap: break-word;
   }
 
   .line {
@@ -433,6 +436,7 @@
       if (!fit) continue;
 
       fit.style.transform = "scale(1)";
+      fit.style.removeProperty("--lyric-size");
 
       var style = getComputedStyle(box);
       var availableWidth =
@@ -441,6 +445,30 @@
         box.clientHeight - parseFloat(style.paddingTop) - parseFloat(style.paddingBottom);
       if (availableWidth <= 0 || availableHeight <= 0) continue;
 
+      if (fit.classList.contains("wrap")) {
+        // Reflow prose at its final font size. Transforming an already-wrapped
+        // paragraph also shrinks its width, stranding it in a narrow column.
+        // Keep the full width and find the largest size that fits the height.
+        var text = fit.querySelector(".text");
+        if (!text) continue;
+        var startSize = parseFloat(getComputedStyle(text).fontSize);
+        // scrollWidth is rounded to an integer; the content box can be fractional.
+        var maxWidth = Math.ceil(availableWidth);
+        if (fit.scrollHeight <= availableHeight && fit.scrollWidth <= maxWidth) continue;
+
+        var low = 0;
+        var high = startSize;
+        for (var step = 0; step < 12; step++) {
+          var size = (low + high) / 2;
+          fit.style.setProperty("--lyric-size", size + "px");
+          if (fit.scrollHeight <= availableHeight && fit.scrollWidth <= maxWidth) low = size;
+          else high = size;
+        }
+        fit.style.setProperty("--lyric-size", low + "px");
+        continue;
+      }
+
+      // Chords must scale with their unbroken lyric line to retain alignment.
       var scale = Math.min(
         1,
         availableWidth / fit.offsetWidth,
