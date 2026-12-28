@@ -34,6 +34,10 @@ if [ ! -e "$bundled" ]; then
 fi
 rm -f "$work"/squashfs-root/usr/lib/libwayland-client.so.0*
 
+# Extracting into a mktemp dir leaves directories at 0700, which appimagetool
+# rejects - and which other users of the machine couldn't run.
+chmod -R a+rX "$work/squashfs-root"
+
 tool="$work/appimagetool"
 curl -fsSL -o "$tool" \
   https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
