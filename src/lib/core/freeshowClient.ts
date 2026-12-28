@@ -1,6 +1,6 @@
 import { io, type Socket } from "socket.io-client";
 import { get, writable, type Readable, type Writable } from "svelte/store";
-import type { Out, Project, Show, StageLayout } from "./types";
+import type { ApiTimer, Out, Project, Show, StageLayout } from "./types";
 import { connectionSettings, type ConnectionSettings } from "./connectionSettings";
 
 export type ConnectionStatus = "disconnected" | "connecting" | "connected" | "no-hook";
@@ -12,6 +12,8 @@ const NO_HOOK_MESSAGE =
 /** how often to re-poll the project list (it only changes when the operator edits it) */
 const PROJECTS_REFRESH_MS = 60_000;
 const API_TIMEOUT_MS = 10_000;
+/** polled, because the Stage feed goes quiet when a timer is paused or stopped */
+const TIMERS_REFRESH_MS = 500;
 
 type Pending = { resolve: (data: any) => void; settled: boolean };
 
@@ -62,6 +64,9 @@ export class FreeShowClient {
   readonly nextBackground: Writable<string> = writable("");
   readonly projects: Writable<Record<string, Project> | null> = writable(null);
 
+  readonly timers: Writable<ApiTimer[]> = writable([]);
+
+  private timersPoll: ReturnType<typeof setTimeout> | null = null;
   private stageSocket: Socket | null = null;
   private apiSocket: Socket | null = null;
   private projectsTimer: ReturnType<typeof setInterval> | null = null;
@@ -158,7 +163,22 @@ export class FreeShowClient {
       this.fetchProjects();
       if (this.projectsTimer) clearInterval(this.projectsTimer);
       this.projectsTimer = setInterval(() => this.fetchProjects(), PROJECTS_REFRESH_MS);
+      this.pollTimers(socket);
     });
+  }
+
+  // one request in flight at a time, so a slow FreeShow never builds a backlog
+  private async pollTimers(socket: Socket) {
+    if (this.timersPoll) clearTimeout(this.timersPoll);
+    this.timersPoll = null;
+    const data = await this.request("get_timers");
+    if (socket !== this.apiSocket || !socket.connected) return;
+
+    const next: ApiTimer[] = Array.isArray(data) ? data : [];
+    if (JSON.stringify(next) !== JSON.stringify(get(this.timers))) this.timers.set(next);
+
+    if (this.timersPoll) clearTimeout(this.timersPoll);
+    this.timersPoll = setTimeout(() => this.pollTimers(socket), TIMERS_REFRESH_MS);
   }
 
   /** issue a read-only Companion API action and await its response */
@@ -233,6 +253,9 @@ export class FreeShowClient {
 
     if (this.projectsTimer) clearInterval(this.projectsTimer);
     this.projectsTimer = null;
+    if (this.timersPoll) clearTimeout(this.timersPoll);
+    this.timersPoll = null;
+    this.timers.set([]);
 
     this.status.set("disconnected");
     this.out.set(null);

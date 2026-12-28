@@ -80,6 +80,7 @@ export function fixtureStageData(timestamp: number = Date.now()): StageData {
     background: "",
     // this fixture is a song; see fixtureScriptureData for the scripture shape
     scripture: null,
+    timers: [{ name: "Family", remaining: 125, label: "2:05", over: false, paused: false }],
     clock: formatClock(timestamp),
     timestamp,
   };
@@ -140,6 +141,7 @@ export function fixtureScriptureData(timestamp: number = Date.now()): StageData 
       versionLabel: "NKJV + Sathyavedapusthakam 1910",
       attribution: "",
     },
+    timers: [],
     clock: formatClock(timestamp),
     timestamp,
   };

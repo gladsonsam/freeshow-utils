@@ -1,0 +1,103 @@
+<style>
+  * {
+    box-sizing: border-box;
+  }
+
+  #stage {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3vh;
+    padding: 4vh 5vw;
+    background: #05060a;
+    text-align: center;
+  }
+
+  #name {
+    font-size: 4vh;
+    font-weight: 700;
+    color: #b9bdd0;
+  }
+
+  #time {
+    font-size: min(40vh, 24vw);
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #lyrics {
+    font-size: 5vh;
+    font-weight: 700;
+    line-height: 1.2;
+    max-height: 30vh;
+    overflow: hidden;
+  }
+
+  #clock {
+    position: absolute;
+    right: 3vw;
+    bottom: 3vh;
+    font-size: 3vh;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* one flash a second: hard to miss, and well under the rate that can trigger
+     photosensitive seizures */
+  #stage.over {
+    animation: flash 1s steps(1) infinite;
+  }
+
+  #stage.over #name {
+    color: #fff;
+  }
+
+  @keyframes flash {
+    0% {
+      background: #e01b1b;
+    }
+    50% {
+      background: #05060a;
+    }
+  }
+</style>
+
+<div id="stage">
+  <div id="name"></div>
+  <div id="time"></div>
+  <div id="lyrics"></div>
+  <div id="clock"></div>
+</div>
+
+<script>
+  // Shows a FreeShow timer. Start, stop and restart it in FreeShow; this screen
+  // only follows. Put a name here to follow one particular timer - left empty,
+  // it takes the first one that is running.
+  var TIMER_NAME = "";
+
+  window.onFreeShowUpdate = function (data) {
+    var timers = (data.timers || []).filter(function (timer) {
+      return !TIMER_NAME || timer.name === TIMER_NAME;
+    });
+    var timer =
+      timers.filter(function (t) {
+        return !t.paused;
+      })[0] || timers[0];
+
+    document.getElementById("name").textContent = timer ? timer.name : "";
+    document.getElementById("time").textContent = timer ? timer.label : "";
+    document.getElementById("clock").textContent = data.clock;
+    document.getElementById("stage").classList.toggle("over", !!timer && timer.over);
+
+    var lyrics = document.getElementById("lyrics");
+    lyrics.textContent = "";
+    (data.current ? data.current.lines : []).forEach(function (line) {
+      var row = document.createElement("div");
+      row.textContent = line.text;
+      lyrics.appendChild(row);
+    });
+  };
+</script>

@@ -72,6 +72,17 @@ export type OutSlideRef = {
 export const TEMP_SLIDE_ID = "temp";
 export type Out = { out?: { slide?: OutSlideRef } };
 
+/** one entry of the Companion API's `get_timers`: the definition plus its run state */
+export type ApiTimer = {
+  name?: string;
+  type?: string;
+  start?: number;
+  end?: number;
+  isActive?: boolean;
+  currentTime?: number;
+  paused?: boolean;
+};
+
 // ── Public template-facing contract ───────────────────────────────────────────
 // This is the *entire* surface a stage template sees. It stays stable even if
 // FreeShow's protocol internals change, so user templates never break on an
@@ -171,6 +182,19 @@ export interface Scripture {
   attribution: string;
 }
 
+/** a FreeShow countdown (or count-up) timer that has been started */
+export interface StageTimer {
+  /** what it is called in FreeShow */
+  name: string;
+  /** seconds left; 0 when time is up, negative once it has run over */
+  remaining: number;
+  /** `remaining` ready to draw, e.g. "2:05" or "-0:12" */
+  label: string;
+  /** true once time is up */
+  over: boolean;
+  paused: boolean;
+}
+
 export interface StageData {
   connected: boolean;
   current: SlideView | null;
@@ -188,6 +212,8 @@ export interface StageData {
   background: string;
   /** the passage on screen, or null when this isn't scripture - see Scripture */
   scripture: Scripture | null;
+  /** every started timer, or [] - stopping one in FreeShow removes it */
+  timers: StageTimer[];
   /** pre-formatted local time, e.g. "7:04 PM" */
   clock: string;
   /** ms epoch of the last update - format your own clock from this if you like */

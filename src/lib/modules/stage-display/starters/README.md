@@ -36,6 +36,7 @@ Two equivalent ways, use whichever suits:
   nextItemName: string,    // next item queued in the project (song, video, …)
   background: string,      // current output background, or ""
   scripture: Scripture|null,  // set when a bible passage is on screen
+  timers: StageTimer[],    // FreeShow timers that have been started, or []
   clock: string,           // pre-formatted local time, e.g. "7:04 PM"
   timestamp: number        // ms epoch, if you'd rather format your own
 }
@@ -53,6 +54,14 @@ StageLine = {
   color: string,           // its dominant colour
   chords: [{ label: string, charIndex: number }],
   spans: [{ text: string, color: string }]   // FreeShow's inline colour runs
+}
+
+StageTimer = {
+  name: string,            // as named in FreeShow
+  remaining: number,       // seconds left, negative once over
+  label: string,           // "2:05", "-0:12"
+  over: boolean,           // time is up
+  paused: boolean
 }
 
 Scripture = {
@@ -132,4 +141,6 @@ Re-run it on resize with a `ResizeObserver` — `transform` doesn't affect layou
 - **Lyrics & Chords** — two-slide view with chords positioned over the lyrics, group tabs, and a
   show/clock/next footer.
 - **Big Lyrics** — the current slide only, as large as it fits.
+- **Countdown Timer** — a large FreeShow timer over the current lyrics, flashing red once time is
+  up. Turn on the timer's *Overflow* setting in FreeShow to have it keep counting past zero.
 - **Data Inspector** — dumps the live data as JSON. Useful while writing your own template.

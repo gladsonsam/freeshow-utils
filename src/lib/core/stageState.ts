@@ -2,6 +2,7 @@ import { derived, readable, writable, type Readable } from "svelte/store";
 import { freeshowClient, type FreeShowClient } from "./freeshowClient";
 import { TEMP_SLIDE_ID } from "./types";
 import type {
+  ApiTimer,
   Chord,
   Out,
   OutSlideRef,
@@ -16,6 +17,7 @@ import type {
   SlideView,
   StageData,
   StageLine,
+  StageTimer,
 } from "./types";
 
 // ── Pure resolvers ────────────────────────────────────────────────────────────
@@ -339,6 +341,30 @@ export function formatClock(timestamp: number): string {
   return new Date(timestamp).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
+/**
+ * The started counter timers. Clock and event timers are left out: FreeShow does
+ * not report a running value for them.
+ */
+export function toStageTimers(timers: ApiTimer[]): StageTimer[] {
+  return timers
+    .filter((timer) => timer.isActive && typeof timer.currentTime === "number")
+    .map((timer) => {
+      const start = timer.start ?? 0;
+      const end = timer.end ?? 0;
+      const current = timer.currentTime as number;
+      const remaining = Math.round(start > end ? current - end : end - current);
+      const seconds = Math.abs(remaining);
+      const padded = String(seconds % 60).padStart(2, "0");
+      return {
+        name: timer.name || "",
+        remaining,
+        label: `${remaining < 0 ? "-" : ""}${Math.floor(seconds / 60)}:${padded}`,
+        over: remaining <= 0,
+        paused: !!timer.paused,
+      };
+    });
+}
+
 // ── Live store ────────────────────────────────────────────────────────────────
 
 const tick = readable(Date.now(), (set) => {
@@ -354,6 +380,7 @@ export const EMPTY_STAGE_DATA: StageData = {
   nextItemName: "",
   background: "",
   scripture: null,
+  timers: [],
   clock: formatClock(0),
   timestamp: 0,
 };
@@ -377,9 +404,10 @@ export function createStageState(client: FreeShowClient): Readable<StageData> {
       client.nextBackground,
       client.projects,
       showNames,
+      client.timers,
       tick,
     ],
-    ([status, out, shows, background, nextBackground, projects, names, timestamp]) => {
+    ([status, out, shows, background, nextBackground, projects, names, timers, timestamp]) => {
       const nextItem = findNextProjectItem(out, projects);
 
       if (nextItem && !nextItem.name && !nextItem.type && !names[nextItem.id]) {
@@ -406,6 +434,7 @@ export function createStageState(client: FreeShowClient): Readable<StageData> {
         nextItemName: nextItem ? nextItem.name || names[nextItem.id] || "" : "",
         background,
         scripture,
+        timers: toStageTimers(timers),
         clock: formatClock(timestamp),
         timestamp,
       } satisfies StageData;
