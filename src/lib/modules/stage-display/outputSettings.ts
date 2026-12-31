@@ -132,7 +132,7 @@ export function ensureSettings(templateIds: string[]) {
     if (!missing.length) return config;
 
     const byTemplate = { ...config.byTemplate };
-    for (const id of missing) byTemplate[id] = { ...config.fallback };
+    for (const id of missing) byTemplate[id] = { ...config.fallback, autoStart: false };
     return { ...config, byTemplate };
   });
 }
@@ -143,7 +143,8 @@ export function updateSettings(templateId: string, patch: Partial<OutputSettings
     const next = { ...settingsFor(config, templateId), ...patch };
     // fallback only seeds templates that have never been seen - every template
     // already in byTemplate keeps whatever it was set to
-    return { fallback: next, byTemplate: { ...config.byTemplate, [templateId]: next } };
+    // never the pin: a new template must not inherit a screen another one owns
+    return { fallback: { ...next, autoStart: false }, byTemplate: { ...config.byTemplate, [templateId]: next } };
   });
 }
 

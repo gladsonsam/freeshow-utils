@@ -331,8 +331,8 @@ type Placement = {
 };
 
 /**
- * Open (or focus) a borderless window rendering one template, filling the chosen
- * display. It opens its own FreeShow connection, so it keeps updating
+ * Open a borderless window rendering one template, filling the chosen display,
+ * without taking the keyboard: the operator's shortcuts belong to FreeShow. It opens its own FreeShow connection, so it keeps updating
  * independently of the control window.
  *
  * Returns a warning when the display choice could not be honoured — on Wayland a
@@ -341,16 +341,13 @@ type Placement = {
  */
 export async function openOutputWindow(
   template: TemplateMeta,
-  options: { display?: Display | null; fullscreen?: boolean; focus?: boolean } = {},
+  options: { display?: Display | null; fullscreen?: boolean } = {},
 ): Promise<string | null> {
   const label = outputLabel(template.id);
   const fullscreen = options.fullscreen ?? false;
 
   const existing = await WebviewWindow.getByLabel(label);
-  if (existing) {
-    await existing.setFocus();
-    return null;
-  }
+  if (existing) return null;
 
   const display = options.display ?? null;
 
@@ -369,6 +366,10 @@ export async function openOutputWindow(
     // frame lands wherever the guess above put it - which on a mixed-DPI desktop
     // is the operator's own monitor, mid-service.
     visible: false,
+    // showing or fullscreening a focusable window activates it, and FreeShow
+    // then stops hearing Ctrl+O and friends
+    focus: false,
+    focusable: false,
     // fullscreen is applied after creation instead, so it can be aimed at a
     // specific monitor rather than whichever one the window happened to open on
     fullscreen: false,
@@ -390,9 +391,10 @@ export async function openOutputWindow(
 
   if (display) await fillDisplay(window, display);
   await window.show();
-  if (options.focus ?? true) await window.setFocus();
-
-  return applyPlacement(window, label, display, fullscreen);
+  const warning = await applyPlacement(window, label, display, fullscreen);
+  // once it is up, a click may focus it again, for Esc and F11
+  await window.setFocusable(true);
+  return warning;
 }
 
 /**

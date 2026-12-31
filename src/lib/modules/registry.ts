@@ -1,5 +1,6 @@
 import type { Component } from "svelte";
 import StageDisplay from "./stage-display/StageDisplay.svelte";
+import { activate as activateOutputs } from "./stage-display/outputs";
 import ShowProcessor from "./show-processor/ShowProcessor.svelte";
 import KeyChanger from "./key-changer/KeyChanger.svelte";
 import { activate as activateKeyChanger } from "./key-changer/service";
@@ -39,6 +40,7 @@ export const appModules: AppModule[] = [
     icon: "🎤",
     description: "Live lyrics, chords and cues on a second screen, driven by your own templates.",
     component: StageDisplay,
+    activate: activateOutputs,
   },
   {
     id: "show-processor",

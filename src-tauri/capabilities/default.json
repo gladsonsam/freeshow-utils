@@ -11,6 +11,7 @@
     "dialog:allow-save",
     "opener:allow-open-path",
     "core:window:allow-set-focus",
+    "core:window:allow-set-focusable",
     "core:window:allow-available-monitors",
     "core:window:allow-current-monitor",
     "core:window:allow-primary-monitor",

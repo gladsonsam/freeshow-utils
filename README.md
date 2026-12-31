@@ -3,7 +3,7 @@
 A lightweight desktop companion for [FreeShow](https://freeshow.app).
 
 - **Stage Display** — live lyrics, chords and cues on a second screen, rendered by templates you
-  write in plain HTML/CSS/JS. Pick a display, hit Activate.
+  write in plain HTML/CSS/JS. Pick a display, hit Show. One template per screen.
 - **Show Processor** — reshape show text with your own Python scripts.
 - **Key Changer** — put the song on output into any key, from the app or from a Stream Deck.
 - **Show Rewriter** — hand a show's words to an AI model (through OpenRouter) with an instruction,
