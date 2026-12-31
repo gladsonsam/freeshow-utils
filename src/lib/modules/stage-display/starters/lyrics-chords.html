@@ -193,6 +193,54 @@
     white-space: nowrap;
   }
 
+  /* only there while a FreeShow timer is running; the lyrics give up the room */
+  #timer {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3vh;
+    height: 18vh;
+    background: #000;
+    color: #fff;
+  }
+
+  #timerName {
+    color: #b9bdd0;
+    font-size: 4vh;
+    font-weight: 700;
+  }
+
+  #timerTime {
+    font-size: 15vh;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  #timer.paused {
+    color: #f5b400;
+  }
+
+  /* one flash a second: hard to miss, and well under the rate that can trigger
+     photosensitive seizures */
+  #timer.over {
+    animation: flash 1s steps(1) infinite;
+  }
+
+  #timer.over #timerName {
+    color: #fff;
+  }
+
+  @keyframes flash {
+    0% {
+      background: #e01b1b;
+    }
+    50% {
+      background: #000;
+    }
+  }
+
   #bar {
     flex-shrink: 0;
     display: flex;
@@ -249,6 +297,10 @@
 
 <div id="stage">
   <div id="card">
+    <div id="timer" hidden>
+      <div id="timerName"></div>
+      <div id="timerTime"></div>
+    </div>
     <div id="placeholder">Waiting for FreeShow…</div>
     <div id="blocks" hidden></div>
     <div id="bar" hidden>
@@ -274,6 +326,11 @@
   // all of them at once, which is the default - a reading is followed rather
   // than sung, so there is usually room for both. Put 0 here for English only.
   var SCRIPTURE_ITEM_INDEX = null;
+
+  // A running FreeShow timer appears above the words, and flashes once time is
+  // up. Put a name here to show only that timer - left empty, it takes the first
+  // one that is running.
+  var TIMER_NAME = "";
 
   // The passage on screen, or null when this isn't scripture. Set once per
   // update, before anything below reads it - the whole render is synchronous, so
@@ -487,6 +544,26 @@
   // markup genuinely differs.
   var lastBlocksHtml = null;
 
+  function renderTimer(data) {
+    var timers = (data.connected && data.timers ? data.timers : []).filter(function (timer) {
+      return !TIMER_NAME || timer.name === TIMER_NAME;
+    });
+    var timer =
+      timers.filter(function (t) {
+        return !t.paused;
+      })[0] || timers[0];
+
+    var strip = document.getElementById("timer");
+    var changed = strip.hidden !== !timer;
+    strip.hidden = !timer;
+    strip.classList.toggle("over", !!timer && timer.over);
+    strip.classList.toggle("paused", !!timer && timer.paused);
+    document.getElementById("timerName").textContent = timer ? timer.name : "";
+    document.getElementById("timerTime").textContent = timer ? timer.label : "";
+    // the room for the words just changed, and nothing else would notice
+    if (changed) autofit();
+  }
+
   function render(data) {
     if (!data) return;
 
@@ -506,6 +583,7 @@
     placeholder.hidden = data.connected;
     blocks.hidden = !data.connected;
     bar.hidden = !data.connected;
+    renderTimer(data);
     if (!data.connected) return;
 
     // The next block is dropped only when it is a picture we cannot show - the

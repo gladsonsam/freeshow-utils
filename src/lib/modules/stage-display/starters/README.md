@@ -139,7 +139,8 @@ Re-run it on resize with a `ResizeObserver` — `transform` doesn't affect layou
 ## Starters
 
 - **Lyrics & Chords** — two-slide view with chords positioned over the lyrics, group tabs, and a
-  show/clock/next footer.
+  show/clock/next footer. A running FreeShow timer appears above the words
+  and flashes red once time is up.
 - **Big Lyrics** — the current slide only, as large as it fits.
 - **Countdown Timer** — a large FreeShow timer over the current lyrics, flashing red once time is
   up. Turn on the timer's *Overflow* setting in FreeShow to have it keep counting past zero.
