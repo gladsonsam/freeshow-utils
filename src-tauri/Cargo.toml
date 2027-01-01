@@ -47,5 +47,9 @@ windows = { version = "0.61", features = [
     # QueryDisplayConfig, for the monitor names the window runtime does not expose
     # - see src/displays.rs
     "Win32_Devices_Display",
+    # the kill-on-close job object - see src/process_tree.rs
+    "Win32_Security",
+    "Win32_System_JobObjects",
+    "Win32_System_Threading",
 ] }
 

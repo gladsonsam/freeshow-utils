@@ -1,6 +1,7 @@
 mod control;
 mod displays;
 mod output_window;
+mod process_tree;
 mod python;
 mod settings;
 mod templates;
@@ -17,6 +18,9 @@ fn launched_by_login() -> bool {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    // before any webview exists, so that every one of them is covered
+    process_tree::tie_children_to_this_process();
+
     tauri::Builder::default()
         // First, per the plugin's own instructions. A second copy of the app
         // would fight the first for the control surface's port and lose, so a
