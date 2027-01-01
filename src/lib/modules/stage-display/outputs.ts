@@ -40,6 +40,13 @@ export const outputWarning = writable("");
  */
 const handled = new Set<string>();
 
+/**
+ * Polls a pinned display has been there for. A wireless one is still negotiating
+ * when it first appears, and can drop and return several times.
+ */
+const seen = new Map<string, number>();
+const SETTLE_POLLS = 3;
+
 // opening a window takes long enough for a click and the poll to overlap, and two
 // overlapping calls are exactly how a screen ends up with two windows
 let queue: Promise<unknown> = Promise.resolve();
@@ -202,20 +209,25 @@ async function reconcile() {
     if (!settings.autoStart) continue;
     if (!target) {
       handled.delete(id);
+      seen.delete(id);
       continue;
     }
+
+    const polls = (seen.get(id) ?? 0) + 1;
+    seen.set(id, polls);
+    // once per connection: moving a window again and again is how to wedge a
+    // wireless link, and would also fight an operator who moved it
+    if (handled.has(id) || polls < SETTLE_POLLS) continue;
 
     const live = get(liveOutputs);
     const taken = !!occupant(live, target, id);
 
+    handled.add(id);
     if (live.has(id)) {
-      handled.add(id);
       // it may have opened before its display connected
       const on = live.get(id);
       if (on && !taken && !sameDisplay(on, target)) await place({ id } as TemplateMeta, target);
-    } else if (!handled.has(id)) {
-      handled.add(id);
-      if (taken) continue;
+    } else if (!taken) {
       templates ??= await listTemplates();
       const template = templates.find((entry) => entry.id === id);
       if (template) await place(template, target);

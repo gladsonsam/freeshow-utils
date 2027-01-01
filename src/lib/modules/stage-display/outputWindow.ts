@@ -152,12 +152,23 @@ function toDisplay(
   };
 }
 
+let names = new Map<string, DisplayName>();
+let namesFor = "";
+
 export async function listDisplays(): Promise<Display[]> {
-  const [monitors, primary, described] = await Promise.all([
+  const [monitors, primary] = await Promise.all([
     availableMonitors(),
     primaryMonitor().catch(() => null),
-    describeDisplays(),
   ]);
+
+  // this is polled, and naming monitors queries the display driver - which a
+  // wireless link does not need every second - so only ask when something changed
+  const layout = JSON.stringify(monitors.map((m) => [m.name, m.position, m.size]));
+  if (layout !== namesFor || !names.size) {
+    names = await describeDisplays();
+    namesFor = layout;
+  }
+  const described = names;
   return monitors.map((monitor, index) =>
     toDisplay(monitor, index, primary, described.get(monitor.name ?? "")),
   );
@@ -441,8 +452,12 @@ export async function outputDisplay(
 
   try {
     // physical, so the comparison holds on a mixed-DPI desktop
-    const { x, y } = await window.outerPosition();
-    // the display whose rect contains the window's top-left corner
+    const corner = await window.outerPosition();
+    const size = await window.outerSize();
+    // the centre, not the corner: Windows gives borderless windows an invisible
+    // frame, which puts the corner a few pixels onto the neighbouring screen
+    const x = corner.x + size.width / 2;
+    const y = corner.y + size.height / 2;
     return (
       displays.find(
         ({ physical: p }) =>
